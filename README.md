@@ -119,6 +119,10 @@ powershell -ExecutionPolicy Bypass -File .\inject.ps1
 **Q: 界面还是英文**
 界面可能还没加载完。等几秒后手动跑一次 `inject.ps1`。
 
+**Q: 提示「没有找到 Antigravity」**
+启动器会按七层顺序查找（见上一节）。都失败时会弹出文件选择框，选一次 `Antigravity.exe` 即可，路径会记到 `antigravity-path.txt`。
+如果弹窗也没出现（极少数环境），手动创建 `antigravity-path.txt`，里面只写一行完整路径。
+
 **Q: 应用更新后失效了**
 正常现象。把新出现的英文加进 `translate.js` 并升版本号即可。
 
@@ -132,15 +136,31 @@ powershell -ExecutionPolicy Bypass -File .\inject.ps1
 
 ```
 antigravity-zh-cn/
-├── start-zh.cmd        启动器（双击这个）
-├── start-zh.ps1        启动器逻辑（定位应用 + 开调试端口 + 调用注入）
-├── inject.ps1          连接 CDP 并注入翻译脚本
-├── translate.js        词典与替换逻辑（想加词改这里）
-├── restore-en.cmd      还原英文
+├── start-zh.cmd          启动器（双击这个）
+├── start-zh.ps1          启动逻辑（关闭旧环境变量 → 开调试端口 → 调用注入）
+├── common.ps1            定位 Antigravity 安装路径（七层兜底）
+├── inject.ps1            连接 CDP 并注入翻译脚本
+├── translate.js          词典与替换逻辑（想加词改这里）
+├── restore-en.cmd        还原英文
 ├── restore-en.ps1
+├── antigravity-path.txt  找不到程序时记录你手动选择的路径（自动生成）
 ├── LICENSE
 └── README.md
 ```
+
+## 安装位置怎么定位
+
+不同人的 Antigravity 可能装在**任意目录**（安装时允许自定义路径），所以启动器按这个顺序查找：
+
+1. `antigravity-path.txt` 里记录过的路径
+2. 正在运行的 Antigravity 进程路径
+3. 注册表卸载项的 `InstallLocation` / `DisplayIcon`
+4. 常见目录：`%LOCALAPPDATA%\Programs\antigravity`、`Program Files\Antigravity` 等
+5. 开始菜单 / 桌面快捷方式的目标路径
+6. 上述目录内浅层搜索 `Antigravity.exe`
+7. 全都失败 → **弹出文件选择框**，你选一次就记住了，以后不再问
+
+也可以手动打开 `antigravity-path.txt`，写一行完整路径（例如 `D:\Apps\Antigravity\Antigravity.exe`）。
 
 ---
 

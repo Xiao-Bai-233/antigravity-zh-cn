@@ -1,5 +1,4 @@
 ﻿# 启动 Antigravity 并自动注入中文界面
-# 自动定位安装路径，适用于任意机器
 [CmdletBinding()]
 param()
 
@@ -7,62 +6,16 @@ $ErrorActionPreference = 'Continue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 $Port = 9222
-
-function Find-Antigravity {
-    # 1) 注册表卸载项
-    $keys = @(
-        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
-        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
-        'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
-    )
-    $entry = Get-ItemProperty $keys -ErrorAction SilentlyContinue |
-             Where-Object { $_.DisplayName -match 'Antigravity' } |
-             Select-Object -First 1
-    if ($entry -and $entry.InstallLocation) {
-        $p = Join-Path $entry.InstallLocation 'Antigravity.exe'
-        if (Test-Path $p) { return $p }
-    }
-
-    # 2) 常见安装路径
-    $cands = @(
-        (Join-Path $env:LOCALAPPDATA 'Programs\antigravity\Antigravity.exe'),
-        (Join-Path $env:LOCALAPPDATA 'Programs\Antigravity\Antigravity.exe'),
-        (Join-Path $env:LOCALAPPDATA 'Antigravity\Antigravity.exe'),
-        (Join-Path $env:ProgramFiles 'Antigravity\Antigravity.exe'),
-        (Join-Path ${env:ProgramFiles(x86)} 'Antigravity\Antigravity.exe')
-    )
-    foreach ($c in $cands) {
-        if ($c -and (Test-Path $c)) { return $c }
-    }
-
-    # 3) 开始菜单快捷方式
-    $dirs = @(
-        (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
-        (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs')
-    )
-    try {
-        $sh = New-Object -ComObject WScript.Shell
-        foreach ($d in $dirs) {
-            $lnk = Get-ChildItem $d -Recurse -Filter '*ntigravity*.lnk' -ErrorAction SilentlyContinue |
-                   Select-Object -First 1
-            if ($lnk) {
-                $t = $sh.CreateShortcut($lnk.FullName).TargetPath
-                if ($t -and (Test-Path $t)) { return $t }
-            }
-        }
-    } catch { }
-
-    return $null
-}
+. (Join-Path $PSScriptRoot 'common.ps1')
 
 Write-Host ""
 Write-Host "  Antigravity 中文版启动器" -ForegroundColor Cyan
 Write-Host "  ------------------------------------------------------------" -ForegroundColor DarkGray
 
-$exe = Find-Antigravity
+$exe = Get-AntigravityPath -AllowDialog
 if (-not $exe) {
-    Write-Host "  没有找到 Antigravity 安装位置。" -ForegroundColor Red
-    Write-Host "  请先安装 Antigravity 桌面端，或手动编辑 start-zh.ps1 里的路径。" -ForegroundColor DarkGray
+    Write-Host "  没有找到 Antigravity。" -ForegroundColor Red
+    Write-Host "  请确认已安装，或手动把 Antigravity.exe 的完整路径写进同目录的 antigravity-path.txt" -ForegroundColor DarkGray
     exit 1
 }
 Write-Host "  程序位置: $exe" -ForegroundColor DarkGray
